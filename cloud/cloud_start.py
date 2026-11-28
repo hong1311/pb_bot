@@ -20,7 +20,7 @@ def validate(state, env, mountinfo):
         raise ValueError('Mount a persistent volume at /data. Ephemeral journal storage is refused.')
     if not os.access(state, os.W_OK | os.X_OK):
         raise ValueError('The persistent volume must be writable by the service user.')
-    journal = state / 'journal.sqlite3'
+    journal = state / 'pb-state' / 'journal.sqlite3'
     if journal.is_symlink():
         raise ValueError('Journal must be a regular private file.')
     if not journal.is_file() or journal.stat().st_size == 0:
@@ -45,7 +45,9 @@ def main():
     except (ValueError, OSError) as exc:
         raise SystemExit(str(exc)) from None
     import pb_telegram
-    pb_telegram.HOME = state
+    private_state = state / 'pb-state'
+    private_state.mkdir(mode=0o700, exist_ok=True)
+    pb_telegram.HOME = private_state
     # Existing bot ID validation rejects a token belonging to a different bot.
     # Credentials remain runtime secrets, not source code, database or logs.
     try:
